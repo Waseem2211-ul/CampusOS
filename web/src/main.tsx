@@ -203,8 +203,9 @@ function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
                   </>
                 ) : (
                   <label>
-                    {activating ? "Student code" : local && mode === "login" ? "Email or student code" : "Email address"}
-                    <input name="email" type={local && mode !== "register" ? "text" : "email"}
+                    {activating ? "Register number" : local && mode === "login" ? "Email or register number" : "Email address"}
+                    <input name="email" inputMode={activating ? "numeric" : undefined}
+                      maxLength={activating ? 12 : 200} type={local && mode !== "register" ? "text" : "email"}
                       required autoComplete="username" />
                   </label>
                 )}

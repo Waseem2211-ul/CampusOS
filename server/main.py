@@ -38,6 +38,7 @@ from .store import (
     today,
 )
 from .roster import read_roster
+from .registers import apply_registers, register_map
 from .study import answer, cloud_ready, extract
 
 
@@ -179,12 +180,18 @@ def import_roster(file: UploadFile, u=user_dependency, db=db_dependency):
     check(len(raw) <= 5_000_000, "Use a roster under 5 MB.", 413)
     try:
         rows = read_roster(raw)
+        plan = os.getenv("CSE_REGISTER_PLAN")
+        if plan:
+            register_map([(row[0], row[1]) for row in rows], plan)
     except Exception:
         raise HTTPException(400, "Cannot match the CSE rows and photos. No records saved.") from None
     added = 0
     for code, name, semester, photo, dob in rows:
         # Numeric usernames cannot be claimed via the email registration form.
-        old = db.one("SELECT name FROM people WHERE email=?", code)
+        old = db.one(
+            """SELECT p.name FROM people p LEFT JOIN student_register r ON p.id=r.uid
+               WHERE p.email=? OR r.source_code=?""", code, code,
+        )
         if old:
             check(old["name"] == name, "Conflicting student code. Import cancelled.", 409)
             continue
@@ -193,6 +200,7 @@ def import_roster(file: UploadFile, u=user_dependency, db=db_dependency):
         db.run("INSERT INTO enrolments VALUES(?,?,?,?,NULL,NULL)", uid, "CSE", semester, password(dob))
         db.run("INSERT INTO profiles VALUES(?,?,?,?)", uid, "", "", photo)
         added += 1
+    apply_registers(db)
     return {"added": added, "skipped": len(rows) - added}
 
 
@@ -228,7 +236,9 @@ def student_login(data, mode, db):
         check(len(matches) == 1, failed, 401)
         user = matches[0]
     else:
-        user = db.one(query + "p.email=?", value(data, "email", 10))
+        identifier = value(data, "email", 12)
+        check(re.fullmatch(r"[0-9]{10}(?:[0-9]{2})?", identifier), "Check the register number.")
+        user = db.one(query + "p.email=?", identifier)
     if mode == "activate":
         check(user and user["secret"] == "!", "Invalid or expired activation.", 401)
         used = db.run(
@@ -250,7 +260,7 @@ def student_login(data, mode, db):
 def login(data: dict, res: Response, db=db_dependency):
     mode = value(data, "mode")
     check(mode in ("demo", "login", "register", "name", "activate"), "Check sign-in mode.")
-    if mode in ("name", "activate") or (mode == "login" and re.fullmatch(r"[0-9]{10}", str(data.get("email", "")).strip())):
+    if mode in ("name", "activate") or (mode == "login" and re.fullmatch(r"[0-9]{10}(?:[0-9]{2})?", str(data.get("email", "")).strip())):
         user = student_login(data, mode, db)
     elif mode == "demo":
         uid = value(data, "role")
@@ -300,7 +310,7 @@ def login(data: dict, res: Response, db=db_dependency):
         else:
             check(
                 user and user["secret"] != "!" and password(pw, user["secret"]),
-                "Check email and password.",
+                "Check your sign-in details.",
                 401,
             )
     check(user and user["active"], "Account disabled.", 403)

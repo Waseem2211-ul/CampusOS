@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
+from .registers import apply_registers
+
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 DEMO = os.getenv("DEMO_MODE", "true").lower() == "true"
@@ -89,6 +91,11 @@ CREATE TABLE IF NOT EXISTS enrolments (
  invite_hash TEXT,
  expires BIGINT
 );
+CREATE TABLE IF NOT EXISTS student_register (
+ uid TEXT PRIMARY KEY REFERENCES enrolments,
+ source_code TEXT UNIQUE NOT NULL,
+ register_no TEXT UNIQUE NOT NULL
+);
 CREATE TABLE IF NOT EXISTS profiles (
  uid TEXT PRIMARY KEY REFERENCES people,
  nickname TEXT NOT NULL,
@@ -141,6 +148,8 @@ def init():
         for sql in SCHEMA.split(";"):
             if sql.strip():
                 db.run(sql)
+        if not DEMO and not AUTH:
+            apply_registers(db)
         if not db.one("SELECT 1 FROM schedule"):
             for day in range(5):
                 for slot in range(5):

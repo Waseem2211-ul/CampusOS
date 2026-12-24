@@ -712,7 +712,7 @@ function RosterImport({ refresh }: Pick<Props, "refresh">) {
         e.preventDefault();
         const form = e.currentTarget;
         setBusy(true);
-        setMessage("Checking student codes and matching photos…");
+        setMessage("Checking register numbers and matching photos…");
         try {
           const result = await api<{added: number; skipped: number}>("roster/import", new FormData(form));
           setMessage(result.added + " added · " + result.skipped + " already on file");
@@ -724,7 +724,7 @@ function RosterImport({ refresh }: Pick<Props, "refresh">) {
           setBusy(false);
         }
       }}>
-        <p>Choose the numbered CSE roster with photos. Existing codes are skipped. The PDF is discarded after processing.</p>
+        <p>Choose the numbered CSE roster with photos. Existing students are skipped. The PDF is discarded after processing.</p>
         <label>Roster PDF<input type="file" name="file" accept=".pdf" required /></label>
         <button className="primary" disabled={busy}>{busy ? "Importing…" : "Import students"}</button>
         <p role="status">{message}</p>
@@ -770,9 +770,9 @@ function Account({ p, d, c, act }: { p: Person } & Props) {
   return (
     <details>
       <summary>
-        {p.name} · {roles[p.role]} {p.active ? "" : "(disabled)"}
+        {p.department ? p.email + " · " : ""}{p.name} · {roles[p.role]} {p.active ? "" : "(disabled)"}
       </summary>
-      <p>{p.department ? "Student code " : ""}{p.email}</p>
+      <p>{p.department ? "Register number " : ""}{p.email}</p>
       {p.department && <StudentAccess person={p} />}
       {locked ? (
         <p>Protected workspace account.</p>
@@ -827,7 +827,10 @@ export function Accounts(p: Props) {
       />
       {!p.c.demo && !p.c.auth && <RosterImport refresh={p.refresh} />}
       <Panel title="Campus accounts">
-        {p.d.people.map((x) => (
+        {[...p.d.people].sort((a, b) => {
+          if (a.department && b.department) return (a.email || "").localeCompare(b.email || "");
+          return Number(!!a.department) - Number(!!b.department);
+        }).map((x) => (
           <Account key={x.id} p={x} {...p} />
         ))}
       </Panel>

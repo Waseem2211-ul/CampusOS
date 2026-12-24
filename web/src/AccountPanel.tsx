@@ -80,7 +80,7 @@ export default function AccountPanel({
         <p>{roles[d.me.role]} · CSE</p>
         {headline && <p>{headline}</p>}
         <small>
-          {c.demo ? "DEMO · " : ""}ID {d.me.id.slice(0, 8)} · {d.me.email}
+          {c.demo ? "DEMO · " : ""}{d.me.email?.match(/^[0-9]{12}$/) ? "Register number " + d.me.email : d.me.email}
         </small>
       </div>
       <form
