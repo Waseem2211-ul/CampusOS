@@ -1,31 +1,447 @@
-CampusOS 5.0
-Your Academic World. One System.
+# 🎓 CampusOS
 
-Created by Mohammed Waseem A. CampusOS is a full-stack academic workspace combining campus administration, document-grounded study assistance and career preparation. This is the final feature release of the student portfolio project, not a production-certified university service.
-Features
-- Academic dashboard, timetable, attendance, grades, assignments and calendar.
-- Student, faculty, placement officer, department head and administrator demo roles.
-- Local note retrieval and optional OpenRouter AI; PDF/TXT analysis across up to ten documents, page references, revision summaries and exam-answer modes.
-- Streaming academic tutor, optional browser chat history, model selection, microphone dictation and read-aloud (browser dependent).
-- Practice question papers, revision notes, resume review and interview preparation.
-- Focus timer, deadline queue, self-marked practice and manual mind maps.
-Architecture
-React + TypeScript + Vite → FastAPI → SQLite (local demo records). The backend optionally calls OpenRouter after cloud consent. The browser never needs the API key. The launcher starts the API and development interface on loopback. Demo records are fictional.
-Run locally
-Requirements: Python 3.10+ (3.12 recommended), Node.js 22.12+ and npm. Internet is required for initial dependency installation and cloud AI.
-1. Extract this archive into a new folder and open a terminal there.
-2. Copy .env.example to .env and replace the placeholder with your own key, or leave cloud settings blank for local tools.
-3. Run python3 run.py --studio and open the printed URL.
-4. Choose Try demo and a role. Stop with Ctrl+C.
-The archive contains editable source, not a prebuilt frontend. To build: cd web && npm ci && npm run build. To test the backend: python3 run.py --test.
-Privacy and limitations
-Do not commit .env, databases, private notes or personal records. Cloud study sends selected passages; tutor sends conversation messages only after consent. Browser speech recognition may use an external service. AI answers may be incorrect; verify against notes. Scanned PDFs are not supported without text extraction. Practice scores and mind maps are session-only. The manifest does not provide full offline operation. No push notifications or production security audit are included. Do not expose the demo publicly with real student data.
-Verification
-11 existing backend tests passed in the release environment, including mocked cloud requests, authentication, role access, attendance, coursework and document extraction. Frontend compilation, live cloud streaming and browser features are not independently verified. See release/ for test output, acceptance checklist, demo script and portfolio copy. GitHub Actions is configured to run backend tests and the frontend build when pushed.
-Project structure
-- server/: FastAPI, persistence and study services
-- web/: React interface and Vite configuration
-- tests/: backend regression tests
-- release/: release and presentation materials
-- THIRD-PARTY-NOTICES.txt: dependency notices
-No license for the project itself has been selected; do not assume permission to redistribute beyond the owner's intended use.
+### Your Academic World. One System.
+
+![Version](https://img.shields.io/badge/Version-5.0-blue)
+![React](https://img.shields.io/badge/React-Frontend-61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)
+![Python](https://img.shields.io/badge/Python-Backend-3776AB)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688)
+![AI](https://img.shields.io/badge/AI-OpenRouter-8B5CF6)
+![Status](https://img.shields.io/badge/Status-Final_Edition-success)
+
+## 📖 Overview
+
+**CampusOS** is a full-stack AI-powered academic operating system designed to unify academic management, intelligent learning, personal productivity and career development within a single digital workspace.
+
+The platform combines traditional campus management capabilities with generative AI to help students manage their academic responsibilities, prepare for examinations, interact with learning materials and develop career-ready skills.
+
+CampusOS is developed as an independent engineering and AI application development project.
+
+---
+
+## 🎯 Project Objectives
+
+- Centralize academic information and student activities.
+- Simplify attendance and coursework management.
+- Provide intelligent, AI-assisted learning.
+- Improve examination preparation.
+- Support career development and interview preparation.
+- Enhance student productivity.
+- Provide privacy-conscious AI integration.
+- Reduce dependency on multiple disconnected academic applications.
+
+---
+
+## ✨ Key Features
+
+### 🎓 Academic Management
+
+- Student dashboard
+- Faculty and administrator portals
+- Attendance tracking
+- QR-based attendance functionality
+- Attendance percentage projections
+- Academic schedules
+- Coursework management
+- Academic history
+- Student profile management
+
+### 🤖 AI Academic Assistant
+
+- OpenRouter-powered AI conversations
+- Streaming AI responses
+- Academic question answering
+- Configurable AI models
+- Local study assistance
+- Optional conversation history
+- Consent-based cloud AI processing
+
+### 📚 Intelligent Document Analysis
+
+- PDF document uploads
+- Multiple-document support
+- Document text extraction
+- Document-grounded question answering
+- Academic content summarization
+- Revision assistance
+
+### 📝 Examination Preparation
+
+- 2-mark answer preparation
+- 13-mark answer preparation
+- 16-mark answer preparation
+- AI-assisted question paper generation
+- Revision notes generation
+- Flashcards
+- Quizzes
+- Self-assessed mock examinations
+
+### 💼 Career Development
+
+- Resume review assistance
+- Interview question generation
+- Mock interview preparation
+- Career guidance assistance
+- Placement management
+
+### ⏱️ Productivity Tools
+
+- Focus timer
+- Study planner
+- Deadline-based task organization
+- Academic reminders
+- Manual mind maps
+- Personal learning workspace
+
+### 🎙️ Voice-Enabled Learning
+
+- Browser-supported speech recognition
+- Voice-to-text input
+- Text-to-speech responses
+- Voice-assisted academic interactions
+
+Voice functionality depends on browser support and permissions.
+
+---
+
+## 🖼️ Application Screenshots
+
+### Login Interface
+
+![Login](screenshots/01-login.png)
+
+### Student Dashboard
+
+![Student Dashboard](screenshots/02-dashboard.png)
+
+### AI Academic Assistant
+
+![AI Assistant](screenshots/03-ai-assistant.png)
+
+### Intelligent Document Analysis
+
+![Document Analysis](screenshots/04-pdf-analysis.png)
+
+### Examination Preparation
+
+![Exam Preparation](screenshots/05-exam-preparation.png)
+
+### Attendance Management
+
+![Attendance](screenshots/06-attendance.png)
+
+### Career Development
+
+![Career Tools](screenshots/07-career-tools.png)
+
+### Study Planner
+
+![Study Planner](screenshots/08-study-planner.png)
+
+---
+
+## 🛠️ Technology Stack
+
+| Category | Technology |
+|---|---|
+| Frontend | React.js |
+| Programming Language | TypeScript |
+| Build Tool | Vite |
+| Styling | CSS |
+| Backend | Python |
+| API Framework | FastAPI |
+| Database | SQLite |
+| AI Integration | OpenRouter |
+| API Communication | REST API |
+| AI Streaming | NDJSON |
+| Document Processing | Python-based PDF extraction |
+| Voice Integration | Web Speech API |
+| Containerization | Docker |
+| Version Control | Git and GitHub |
+| CI Configuration | GitHub Actions |
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TD
+    A[Students, Faculty and Administrators] --> B[React and TypeScript Frontend]
+    B --> C[FastAPI Backend]
+    C --> D[Authentication and Permissions]
+    C --> E[Academic Management]
+    C --> F[AI Learning Engine]
+    C --> G[Career and Productivity Tools]
+    E --> H[(SQLite Database)]
+    D --> H
+    F --> I[Local Study Assistant]
+    F --> J[Document Processing]
+    F --> K[OpenRouter API]
+    G --> H
+```
+
+CampusOS follows a modular full-stack architecture that separates the frontend interface, backend services, academic data management and AI integration.
+
+---
+
+## 📂 Project Structure
+
+```text
+CampusOS/
+├── .github/
+│   └── workflows/
+├── .vscode/
+├── server/
+│   └── Backend application modules
+├── web/
+│   ├── src/
+│   └── public/
+├── tests/
+├── screenshots/
+├── .dockerignore
+├── .gitignore
+├── Dockerfile
+├── README.md
+├── SETUP.md
+├── UPGRADE.md
+├── VERSION4.md
+├── VERSION5.md
+├── THIRD-PARTY-NOTICES.txt
+└── run.py
+```
+
+---
+
+## ⚙️ Installation and Setup
+
+### Prerequisites
+
+Ensure that the following tools are installed:
+
+- Python 3
+- Node.js
+- npm
+- Git
+- OpenRouter API key for optional cloud AI functionality
+
+### Step 1 — Clone the Repository
+
+```bash
+git clone https://github.com/Waseem2211-ul/CampusOS.git
+cd CampusOS
+```
+
+### Step 2 — Configure Environment Variables
+
+Create a `.env` file inside the project root.
+
+```env
+OPENROUTER_API_KEY=your_openrouter_api_key
+OPENROUTER_MODEL=openrouter/free
+```
+
+Obtain an API key from:
+
+https://openrouter.ai/keys
+
+Never commit your API key or `.env` file to GitHub.
+
+### Step 3 — Launch CampusOS
+
+```bash
+python3 run.py --studio
+```
+
+Follow the terminal instructions and open the local application URL displayed by the launcher.
+
+Refer to `SETUP.md` for additional installation instructions and dependency requirements.
+
+---
+
+## 🧠 AI Integration
+
+CampusOS integrates OpenRouter to provide cloud-based generative AI capabilities.
+
+The AI learning environment supports:
+
+- Academic question answering
+- Document-grounded conversations
+- Examination preparation
+- Revision material generation
+- Resume review
+- Interview preparation
+- Streaming responses
+
+CampusOS also includes local study assistance for supported workflows without requiring cloud AI processing.
+
+Cloud AI functionality depends on internet connectivity, API availability and the selected model.
+
+AI-generated academic answers should be verified against trusted learning materials.
+
+---
+
+## 🔐 Security and Privacy
+
+CampusOS incorporates privacy-conscious development practices, including:
+
+- Role-based access controls
+- Environment-based API key configuration
+- Explicit consent for cloud AI processing
+- Optional conversation history
+- Exclusion of sensitive environment files from version control
+- Local academic data storage
+- Separation of frontend and backend responsibilities
+
+CampusOS is currently a portfolio and development project. A comprehensive production security audit is required before handling real institutional or student data.
+
+---
+
+## 🧪 Testing
+
+CampusOS includes automated backend regression tests.
+
+| Verification | Status |
+|---|---|
+| Backend regression tests | 11/11 passed |
+| Authentication and permissions | Covered by existing tests |
+| Attendance functionality | Covered by existing tests |
+| Academic management | Covered by existing tests |
+| PDF extraction | Covered by existing tests |
+| Local study assistance | Covered by existing tests |
+| Mocked cloud AI requests | Covered by existing tests |
+| Frontend production build | Pending independent verification |
+| Live AI integration | Requires environment-specific testing |
+| Production security audit | Pending |
+
+Run the backend test suite using:
+
+```bash
+python3 -m unittest discover -v
+```
+
+GitHub Actions configuration is included to support automated verification.
+
+---
+
+## 📈 Version History
+
+| Version | Development Milestone |
+|---|---|
+| 1.0 | Initial campus management foundation |
+| 2.0 | Academic workspace and AI integration |
+| 3.0 | Streaming AI conversations and enhanced learning tools |
+| 4.0 | Examination preparation and career development tools |
+| 5.0 | Voice-enabled learning, focus timer, study planning and final branding |
+
+**Current version: CampusOS 5.0 — Final Edition**
+
+---
+
+## 🚀 Deployment
+
+CampusOS includes Docker configuration to support container-based deployment.
+
+Potential hosting platforms include:
+
+- Render
+- Railway
+- Self-hosted Linux servers
+- Docker-compatible cloud environments
+
+Public deployment requires additional verification of authentication, database persistence, API rate limits, environment variables and production security.
+
+A live deployment URL will be added once production deployment is completed.
+
+---
+
+## 🔮 Potential Future Scope
+
+CampusOS 5.0 represents the finalized feature set of this project.
+
+Potential future research and development opportunities include:
+
+- Institution-wide deployment
+- PostgreSQL database migration
+- Mobile application integration
+- Advanced learning analytics
+- Personalized AI learning recommendations
+- Learning management system integrations
+- Multilingual academic assistance
+- Advanced offline learning capabilities
+
+These are potential extensions, not currently implemented features.
+
+---
+
+## 🎓 Skills Demonstrated
+
+- Full-stack application development
+- Generative AI integration
+- REST API development
+- Prompt engineering
+- React and TypeScript development
+- Python backend development
+- Database management
+- Software architecture
+- Authentication and authorization
+- Document processing
+- Automated software testing
+- Git and GitHub workflows
+- Docker configuration
+- UI/UX development
+
+---
+
+## 👨‍💻 Developer
+
+### Mohammed Waseem A
+
+**Aspiring AI Application Developer**
+
+Bachelor of Engineering — Computer Science and Engineering
+
+Passionate about building intelligent applications, integrating generative AI into practical software solutions and developing modern full-stack digital experiences.
+
+- GitHub: [Waseem2211-ul](https://github.com/Waseem2211-ul)
+- Project: [CampusOS](https://github.com/Waseem2211-ul/CampusOS)
+
+---
+
+## 📜 License and Third-Party Notices
+
+Refer to `THIRD-PARTY-NOTICES.txt` for information about third-party components.
+
+No additional open-source license is granted unless explicitly included in this repository.
+
+---
+
+## 🙏 Acknowledgements
+
+CampusOS utilizes technologies and developer ecosystems including:
+
+- React
+- TypeScript
+- Python
+- FastAPI
+- Vite
+- OpenRouter
+- SQLite
+- Docker
+- GitHub
+
+---
+
+## ⭐ Support
+
+If you find CampusOS interesting, consider starring the repository.
+
+Feedback and constructive suggestions are welcome through GitHub Issues.
+
+---
+
+### CampusOS 5.0
+
+**Your Academic World. One System.**
+
+Designed and developed by Mohammed Waseem A.
