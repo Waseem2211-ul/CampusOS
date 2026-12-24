@@ -107,37 +107,57 @@ Voice functionality depends on browser support and permissions.
 
 ## 🖼️ Application Screenshots
 
-### Login Interface
+### Login and Role Selection
 
-![Login](screenshots/01-login.png)
+![Login and Role Selection](screenshots/01-login.png)
 
 ### Student Dashboard
 
-![Student Dashboard](screenshots/02-dashboard.png)
+![Student Dashboard](screenshots/02-student-dashboard.png)
 
-### AI Academic Assistant
+### Faculty Dashboard
 
-![AI Assistant](screenshots/03-ai-assistant.png)
-
-### Intelligent Document Analysis
-
-![Document Analysis](screenshots/04-pdf-analysis.png)
-
-### Examination Preparation
-
-![Exam Preparation](screenshots/05-exam-preparation.png)
+![Faculty Dashboard](screenshots/03-faculty-dashboard.png)
 
 ### Attendance Management
 
-![Attendance](screenshots/06-attendance.png)
+![Attendance Management](screenshots/04-attendance.png)
 
-### Career Development
+### Academic Timetable
 
-![Career Tools](screenshots/07-career-tools.png)
+![Academic Timetable](screenshots/05-timetable.png)
 
-### Study Planner
+### AI-Powered Study Room
 
-![Study Planner](screenshots/08-study-planner.png)
+![AI-Powered Study Room](screenshots/06-study-room.png)
+
+### Placement Management
+
+![Placement Management](screenshots/07-placements.png)
+
+### Campus Community Board
+
+![Campus Community Board](screenshots/08-campus-board.png)
+
+### Campus Assistant
+
+![Campus Assistant](screenshots/09-campus-assistant.png)
+
+### Department Analytics
+
+![Department Analytics](screenshots/10-department-analytics.png)
+
+### Head of Department Dashboard
+
+![Head of Department Dashboard](screenshots/11-hod-dashboard.png)
+
+### Marks and GPA Management
+
+![Marks and GPA Management](screenshots/12-marks-and-gpa.png)
+
+### Administrator Account Management
+
+![Administrator Account Management](screenshots/13-account-management.png)
 
 ---
 
