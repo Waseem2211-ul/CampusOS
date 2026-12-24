@@ -1,0 +1,9 @@
+.venv/
+.env
+*.sqlite*
+__pycache__/
+*.pyc
+node_modules/
+.ruff_cache/
+*.log
+.campus-v2

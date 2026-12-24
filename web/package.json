@@ -1,0 +1,32 @@
+{
+  "name": "campusos",
+  "author": "Mohammed Waseem A",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.562.0",
+    "framer-motion": "^12.23.25",
+    "@fontsource-variable/manrope": "^5.2.5",
+    "@fontsource-variable/inter": "^5.2.5",
+    "recharts": "^3.5.1"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/react": "^19.2.5",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "vite": "^7.2.7",
+    "tailwindcss": "^4.1.18",
+    "@tailwindcss/vite": "^4.1.18",
+    "prettier": "^3.7.4"
+  }
+}

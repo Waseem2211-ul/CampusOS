@@ -1,0 +1,6 @@
+Compiler design
+A compiler translates a source program into a target representation. Lexical analysis turns characters into a token stream. A token identifies a category such as identifier, number or operator. A lexeme is the particular sequence of characters appearing in the program.
+
+Parsing checks whether a sequence of tokens has a valid structure according to a grammar. Semantic analysis checks meaning, such as whether operations use compatible types. A symbol table maps identifiers to properties such as scope, data type and storage location.
+
+Intermediate code is a representation used between the front end and back end of a compiler. Optimization attempts to reduce execution time or resource use while preserving program behaviour.
