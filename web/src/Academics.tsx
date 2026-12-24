@@ -703,6 +703,67 @@ export function Department(p: Props) {
   );
 }
 
+function RosterImport({ refresh }: Pick<Props, "refresh">) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  return (
+    <Panel title="Import CSE students">
+      <form className="stack" onSubmit={async e => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        setBusy(true);
+        setMessage("Checking student codes and matching photos…");
+        try {
+          const result = await api<{added: number; skipped: number}>("roster/import", new FormData(form));
+          setMessage(result.added + " added · " + result.skipped + " already on file");
+          form.reset();
+          await refresh();
+        } catch (err) {
+          setMessage(String(err));
+        } finally {
+          setBusy(false);
+        }
+      }}>
+        <p>Choose the numbered CSE roster with photos. Existing codes are skipped. The PDF is discarded after processing.</p>
+        <label>Roster PDF<input type="file" name="file" accept=".pdf" required /></label>
+        <button className="primary" disabled={busy}>{busy ? "Importing…" : "Import students"}</button>
+        <p role="status">{message}</p>
+      </form>
+    </Panel>
+  );
+}
+
+function StudentAccess({ person }: {person: Person}) {
+  const [photo, setPhoto] = useState("");
+  const [token, setToken] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="stack">
+      <p>{person.department} · Semester on record {person.source_semester}</p>
+      {photo ? <img src={photo} width={96} alt="Student profile" /> :
+        <button className="link" onClick={async () => {
+          try { setPhoto((await api<{photo:string}>("roster/photo/" + person.id)).photo); }
+          catch (err) { setError(String(err)); }
+        }}>View photo</button>}
+      {!!person.pending_activation && !!person.active && (
+        <button className="link" disabled={busy} onClick={async () => {
+          if (!window.confirm("Issue a private code valid for 24 hours? Any previous code will expire.")) return;
+          setBusy(true);
+          setToken("");
+          setError("");
+          try { setToken((await api<{token:string}>("roster/invite", {id:person.id})).token); }
+          catch (err) { setError(String(err)); }
+          finally { setBusy(false); }
+        }}>Issue activation code</button>
+      )}
+      {token && <p>Share privately with this student only. Valid for 24 hours. <code>{token}</code>
+        <button className="link" onClick={() => setToken("")}>Hide code</button></p>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function Account({ p, d, c, act }: { p: Person } & Props) {
   const [role, set] = useState<string>(p.role);
   const locked = p.id === d.me.id || (c.demo && p.id in roles);
@@ -711,7 +772,8 @@ function Account({ p, d, c, act }: { p: Person } & Props) {
       <summary>
         {p.name} · {roles[p.role]} {p.active ? "" : "(disabled)"}
       </summary>
-      <p>{p.email}</p>
+      <p>{p.department ? "Student code " : ""}{p.email}</p>
+      {p.department && <StudentAccess person={p} />}
       {locked ? (
         <p>Protected workspace account.</p>
       ) : (
@@ -728,7 +790,7 @@ function Account({ p, d, c, act }: { p: Person } & Props) {
               value={role}
               onChange={(e) => set(e.target.value)}
             >
-              {Object.entries(roles).map(([k, v]) => (
+              {Object.entries(roles).filter(([k]) => !p.department || k === "student").map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
@@ -763,6 +825,7 @@ export function Accounts(p: Props) {
         title="Account management"
         hint="New registrations start as students. Changing access signs that account out."
       />
+      {!p.c.demo && !p.c.auth && <RosterImport refresh={p.refresh} />}
       <Panel title="Campus accounts">
         {p.d.people.map((x) => (
           <Account key={x.id} p={x} {...p} />

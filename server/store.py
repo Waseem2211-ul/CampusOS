@@ -81,6 +81,14 @@ class DB:
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, role TEXT NOT NULL, secret TEXT NOT NULL, cgpa REAL, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS enrolments (
+ uid TEXT PRIMARY KEY REFERENCES people,
+ department TEXT NOT NULL,
+ source_semester INTEGER NOT NULL,
+ birth_check TEXT NOT NULL,
+ invite_hash TEXT,
+ expires BIGINT
+);
 CREATE TABLE IF NOT EXISTS profiles (
  uid TEXT PRIMARY KEY REFERENCES people,
  nickname TEXT NOT NULL,

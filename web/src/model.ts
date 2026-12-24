@@ -11,6 +11,9 @@ export type Person = {
   id: string;
   name: string;
   email?: string;
+  department?: string | null;
+  source_semester?: number | null;
+  pending_activation?: number;
   role: Role;
   cgpa: number | null;
   active: number;

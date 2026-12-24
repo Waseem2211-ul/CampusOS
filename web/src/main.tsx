@@ -99,12 +99,14 @@ function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
     [role, setRole] = useState<Role>("student"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const local = !c.demo && !c.auth;
+  const activating = mode === "activate";
   return (
     <div className="login">
       <main>
         <Logo />
         <div className="signin">
-          <h1>{mode === "register" ? "Get started." : "Welcome back."}</h1>
+          <h1>{activating ? "Activate account" : mode === "register" ? "Get started." : "Welcome back."}</h1>
           <p>
             {mode === "demo"
               ? "Choose a role to explore the CSE workspace with sample data."
@@ -129,6 +131,7 @@ function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
             </div>
           )}
           <form
+            key={mode}
             className="stack"
             onSubmit={async (e) => {
               e.preventDefault();
@@ -189,27 +192,39 @@ function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
                     />
                   </label>
                 )}
+                {mode === "name" ? (
+                  <>
+                    <label>Full name with initials
+                      <input name="name" autoComplete="username" required maxLength={65} />
+                    </label>
+                    <label>Date of birth
+                      <input name="dob" type="date" required />
+                    </label>
+                  </>
+                ) : (
+                  <label>
+                    {activating ? "Student code" : local && mode === "login" ? "Email or student code" : "Email address"}
+                    <input name="email" type={local && mode !== "register" ? "text" : "email"}
+                      required autoComplete="username" />
+                  </label>
+                )}
+                {activating && (
+                  <label>Private activation code from your administrator
+                    <input name="invite" required autoComplete="one-time-code" />
+                  </label>
+                )}
                 <label>
-                  Email address
-                  <input
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                  />
-                </label>
-                <label>
-                  Password
+                  {activating ? "Choose a password" : "Password"}
                   <input
                     type="password"
                     name="password"
                     required
-                    minLength={8}
+                    minLength={activating ? 12 : 8}
                     maxLength={128}
                     autoComplete={
-                      mode === "register" ? "new-password" : "current-password"
+                      activating || mode === "register" ? "new-password" : "current-password"
                     }
-                    placeholder="8 or more characters"
+                    placeholder={activating ? "12 or more characters" : "Enter password"}
                   />
                 </label>
               </>
@@ -226,10 +241,20 @@ function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
                   ? "Open workspace"
                   : mode === "register"
                     ? "Create account"
-                    : "Sign in"}
+                    : activating ? "Activate and sign in" : "Sign in"}
               <ArrowRight size={18} />
             </button>
           </form>
+          {local && mode === "login" && (
+            <div className="stack">
+              <button className="link mt-4" onClick={() => { setMode("name"); setError(""); }}>
+                Sign in with name and date of birth
+              </button>
+              <button className="link" onClick={() => { setMode("activate"); setError(""); }}>
+                Activate student account
+              </button>
+            </div>
+          )}
           {!c.demo && (
             <button
               className="link mt-4"

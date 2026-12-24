@@ -37,6 +37,7 @@ from .store import (
     password,
     today,
 )
+from .roster import read_roster
 from .study import answer, cloud_ready, extract
 
 
@@ -171,11 +172,87 @@ def supabase(mode, email, pw, name):
     return person
 
 
+@api.post("/roster/import")
+def import_roster(file: UploadFile, u=user_dependency, db=db_dependency):
+    check(u["role"] == "admin" and not DEMO and not AUTH, "Administrator required.", 403)
+    raw = file.file.read(5_000_001)
+    check(len(raw) <= 5_000_000, "Use a roster under 5 MB.", 413)
+    try:
+        rows = read_roster(raw)
+    except Exception:
+        raise HTTPException(400, "Cannot match the CSE rows and photos. No records saved.") from None
+    added = 0
+    for code, name, semester, photo, dob in rows:
+        # Numeric usernames cannot be claimed via the email registration form.
+        old = db.one("SELECT name FROM people WHERE email=?", code)
+        if old:
+            check(old["name"] == name, "Conflicting student code. Import cancelled.", 409)
+            continue
+        uid = new()
+        db.run("INSERT INTO people VALUES(?,?,?,?,?,NULL,1)", uid, name, code, "student", "!")
+        db.run("INSERT INTO enrolments VALUES(?,?,?,?,NULL,NULL)", uid, "CSE", semester, password(dob))
+        db.run("INSERT INTO profiles VALUES(?,?,?,?)", uid, "", "", photo)
+        added += 1
+    return {"added": added, "skipped": len(rows) - added}
+
+
+@api.post("/roster/invite")
+def invite(data: dict, u=user_dependency, db=db_dependency):
+    check(u["role"] == "admin" and not DEMO and not AUTH, "Administrator required.", 403)
+    token = secrets.token_urlsafe(18)
+    changed = db.run(
+        """UPDATE enrolments SET invite_hash=?, expires=? WHERE uid=? AND uid IN
+        (SELECT id FROM people WHERE role='student' AND active=1 AND secret='!')""",
+        digest(token), now() + 86400, value(data, "id"),
+    )
+    check(changed.rowcount == 1, "Student has already activated or is unavailable.", 409)
+    return {"token": token}
+
+
+@api.get("/roster/photo/{uid}")
+def roster_photo(uid: str, u=user_dependency, db=db_dependency):
+    check(u["role"] == "admin" and not DEMO, "Administrator required.", 403)
+    return db.one("SELECT photo FROM profiles JOIN enrolments USING(uid) WHERE uid=?", uid) or {"photo": ""}
+
+
+def student_login(data, mode, db):
+    failed = "Check your student details and password."
+    check(not DEMO and not AUTH, failed, 401)
+    pw = data.get("password")
+    check(isinstance(pw, str) and 12 <= len(pw) <= 128, "Use a password of 12–128 characters.")
+    query = """SELECT p.*, e.birth_check FROM people p JOIN enrolments e ON p.id=e.uid
+               WHERE p.active=1 AND p.role='student' AND """
+    if mode == "name":
+        name = " ".join(value(data, "name", 65).split()).lower()
+        matches = db.all(query + "lower(p.name)=?", name)
+        check(len(matches) == 1, failed, 401)
+        user = matches[0]
+    else:
+        user = db.one(query + "p.email=?", value(data, "email", 10))
+    if mode == "activate":
+        check(user and user["secret"] == "!", "Invalid or expired activation.", 401)
+        used = db.run(
+            """UPDATE enrolments SET invite_hash=NULL, expires=NULL
+            WHERE uid=? AND invite_hash=? AND expires>?""",
+            user["id"], digest(value(data, "invite", 64)), now(),
+        )
+        check(used.rowcount == 1, "Invalid or expired activation.", 401)
+        check(pw != user["email"], "Choose a private password.")
+        db.run("UPDATE people SET secret=? WHERE id=?", password(pw), user["id"])
+    else:
+        check(user and user["secret"] != "!" and password(pw, user["secret"]), failed, 401)
+        if mode == "name":
+            check(password(value(data, "dob", 10), user["birth_check"]), failed, 401)
+    return user
+
+
 @api.post("/login")
 def login(data: dict, res: Response, db=db_dependency):
     mode = value(data, "mode")
-    check(mode in ("demo", "login", "register"), "Check sign-in mode.")
-    if mode == "demo":
+    check(mode in ("demo", "login", "register", "name", "activate"), "Check sign-in mode.")
+    if mode in ("name", "activate") or (mode == "login" and re.fullmatch(r"[0-9]{10}", str(data.get("email", "")).strip())):
+        user = student_login(data, mode, db)
+    elif mode == "demo":
         uid = value(data, "role")
         check(DEMO and uid in ROLES, "Demo unavailable.", 403)
         user = db.one("SELECT * FROM people WHERE id=?", uid)
@@ -255,7 +332,9 @@ def state(u=user_dependency, db=db_dependency):
         return db.all(query) if staff else db.all(query + " WHERE uid=?", uid)
 
     roster = (
-        "SELECT id,name,email,role,cgpa,active FROM people"
+        "SELECT id,name,email,role,cgpa,active,department,source_semester, "
+        "CASE WHEN e.uid IS NOT NULL AND secret='!' THEN 1 ELSE 0 END AS pending_activation "
+        "FROM people LEFT JOIN enrolments e ON people.id=e.uid"
         if role == "admin"
         else "SELECT id,name,role,cgpa,active FROM people WHERE role='student' AND active=1"
     )
@@ -594,6 +673,9 @@ def change(action: str, d: dict, u=user_dependency, db=db_dependency):
             pid != uid and role in ROLES and (not DEMO or pid not in ROLES),
             "Your own account and the five demo roles are locked.",
         )
+        if role != "student":
+            check(not db.one("SELECT uid FROM enrolments WHERE uid=?", pid),
+                  "Use a separate staff account for this role.")
         cgpa = (
             number(d, "cgpa", 10)
             if role == "student" and d.get("cgpa") not in (None, "")
