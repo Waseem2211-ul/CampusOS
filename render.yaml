@@ -1,4 +1,4 @@
-# Temporary portfolio instance. SQLite resets when the free service stops.
+# Free Render Postgres expires after 30 days. Export before expiry.
 # Use fictional records only. Enter the initial admin credentials in Render.
 services:
   - type: web
@@ -17,3 +17,13 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: campusos-db
+          property: connectionString
+
+databases:
+  - name: campusos-db
+    plan: free
+    region: singapore
+    ipAllowList: []
