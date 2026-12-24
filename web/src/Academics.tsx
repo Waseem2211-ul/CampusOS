@@ -746,19 +746,21 @@ function StudentAccess({ person }: {person: Person}) {
           try { setPhoto((await api<{photo:string}>("roster/photo/" + person.id)).photo); }
           catch (err) { setError(String(err)); }
         }}>View photo</button>}
-      {!!person.pending_activation && !!person.active && (
+      {!!person.active && (
         <button className="link" disabled={busy} onClick={async () => {
-          if (!window.confirm("Issue a private code valid for 24 hours? Any previous code will expire.")) return;
+          if (!window.confirm("Issue a private link valid for 24 hours? This replaces any unused link. Activating a new browser signs out the previous one.")) return;
           setBusy(true);
           setToken("");
           setError("");
           try { setToken((await api<{token:string}>("roster/invite", {id:person.id})).token); }
           catch (err) { setError(String(err)); }
           finally { setBusy(false); }
-        }}>Issue activation code</button>
+        }}>{person.pending_activation ? "Issue activation link" : "Replace trusted browser"}</button>
       )}
-      {token && <p>Share privately with this student only. Valid for 24 hours. <code>{token}</code>
-        <button className="link" onClick={() => setToken("")}>Hide code</button></p>}
+      {token && <p>Share privately with this student only. Valid for 24 hours.
+        <input aria-label="Private activation link" readOnly value={location.origin + "/#activate=" + token}
+          onFocus={event => event.currentTarget.select()} />
+        <button className="link" onClick={() => setToken("")}>Hide link</button></p>}
       {error && <p role="alert">{error}</p>}
     </div>
   );

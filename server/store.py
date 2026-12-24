@@ -91,6 +91,16 @@ CREATE TABLE IF NOT EXISTS enrolments (
  invite_hash TEXT,
  expires BIGINT
 );
+CREATE TABLE IF NOT EXISTS student_attempts (
+ token_hash TEXT PRIMARY KEY,
+ failures INTEGER NOT NULL,
+ until_time BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS student_devices (
+ uid TEXT PRIMARY KEY REFERENCES enrolments,
+ token_hash TEXT UNIQUE NOT NULL,
+ expires BIGINT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS student_register (
  uid TEXT PRIMARY KEY REFERENCES enrolments,
  source_code TEXT UNIQUE NOT NULL,

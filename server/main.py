@@ -22,6 +22,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 
 from .store import (
     ADMIN,
@@ -210,10 +211,10 @@ def invite(data: dict, u=user_dependency, db=db_dependency):
     token = secrets.token_urlsafe(18)
     changed = db.run(
         """UPDATE enrolments SET invite_hash=?, expires=? WHERE uid=? AND uid IN
-        (SELECT id FROM people WHERE role='student' AND active=1 AND secret='!')""",
+        (SELECT id FROM people WHERE role='student' AND active=1)""",
         digest(token), now() + 86400, value(data, "id"),
     )
-    check(changed.rowcount == 1, "Student has already activated or is unavailable.", 409)
+    check(changed.rowcount == 1, "Student is unavailable.", 409)
     return {"token": token}
 
 
@@ -223,45 +224,67 @@ def roster_photo(uid: str, u=user_dependency, db=db_dependency):
     return db.one("SELECT photo FROM profiles JOIN enrolments USING(uid) WHERE uid=?", uid) or {"photo": ""}
 
 
-def student_login(data, mode, db):
-    failed = "Check your student details and password."
-    check(not DEMO and not AUTH, failed, 401)
-    pw = data.get("password")
-    check(isinstance(pw, str) and 12 <= len(pw) <= 128, "Use a password of 12–128 characters.")
-    query = """SELECT p.*, e.birth_check FROM people p JOIN enrolments e ON p.id=e.uid
-               WHERE p.active=1 AND p.role='student' AND """
-    if mode == "name":
-        name = " ".join(value(data, "name", 65).split()).lower()
-        matches = db.all(query + "lower(p.name)=?", name)
-        check(len(matches) == 1, failed, 401)
-        user = matches[0]
-    else:
-        identifier = value(data, "email", 12)
-        check(re.fullmatch(r"[0-9]{10}(?:[0-9]{2})?", identifier), "Check the register number.")
-        user = db.one(query + "p.email=?", identifier)
-    if mode == "activate":
-        check(user and user["secret"] == "!", "Invalid or expired activation.", 401)
+DEVICE_AGE = 90 * 24 * 60 * 60
+
+
+def student_login(data, req, res, db):
+    check(not DEMO and not AUTH, "Student access unavailable.", 403)
+    number = value(data, "register", 12)
+    check(re.fullmatch(r"[0-9]{12}", number), "Enter your 12-digit register number.")
+    dob = day(data, "dob")
+    invite = data.get("invite", "")
+    check(isinstance(invite, str) and len(invite) <= 64, "Invalid activation link.")
+    token = invite or req.cookies.get("campus_device", "")
+    failure = "Check your details. On a new browser, open your private activation link first."
+    check(token, failure, 401)
+    key = digest(token)
+    # Verify possession before checking the birthday. Bind to a single account.
+    match = ("e.invite_hash=? AND e.expires>?" if invite else
+             "d.token_hash=? AND d.expires>?")
+    user = db.one(
+        """SELECT p.id,p.active,e.birth_check FROM people p
+           JOIN enrolments e ON p.id=e.uid
+           LEFT JOIN student_devices d ON p.id=d.uid
+           WHERE p.active=1 AND p.role='student' AND p.email=? AND """ + match,
+        number, key, now(),
+    )
+    check(user, failure, 401)
+    uid = user["id"]
+    # Limit failed birthday checks per private link or device. Return normally
+    # so the counter is committed even on a failed sign-in.
+    db.run("DELETE FROM student_attempts WHERE until_time<=?", now())
+    attempt = db.one("SELECT failures FROM student_attempts WHERE token_hash=?", key)
+    check(not attempt or attempt["failures"] < 5, "Try again in 15 minutes.", 429)
+    if not password(dob, user["birth_check"]):
+        db.run("""INSERT INTO student_attempts VALUES(?,1,?)
+                  ON CONFLICT(token_hash) DO UPDATE SET failures=student_attempts.failures+1""",
+               key, now() + 900)
+        return None
+    db.run("DELETE FROM student_attempts WHERE token_hash=?", key)
+    if invite:
         used = db.run(
             """UPDATE enrolments SET invite_hash=NULL, expires=NULL
-            WHERE uid=? AND invite_hash=? AND expires>?""",
-            user["id"], digest(value(data, "invite", 64)), now(),
+            WHERE uid=? AND invite_hash=? AND expires>?""", uid, key, now(),
         )
-        check(used.rowcount == 1, "Invalid or expired activation.", 401)
-        check(pw != user["email"], "Choose a private password.")
-        db.run("UPDATE people SET secret=? WHERE id=?", password(pw), user["id"])
-    else:
-        check(user and user["secret"] != "!" and password(pw, user["secret"]), failed, 401)
-        if mode == "name":
-            check(password(value(data, "dob", 10), user["birth_check"]), failed, 401)
+        check(used.rowcount == 1, failure, 401)
+        device = secrets.token_urlsafe(32)
+        db.run("""INSERT INTO student_devices VALUES(?,?,?)
+                  ON CONFLICT(uid) DO UPDATE SET token_hash=excluded.token_hash, expires=excluded.expires""",
+               uid, digest(device), now() + DEVICE_AGE)
+        db.run("DELETE FROM sessions WHERE uid=?", uid)
+        res.set_cookie("campus_device", device, max_age=DEVICE_AGE, httponly=True,
+                       secure=secure, samesite="lax", path="/api/login")
     return user
 
 
 @api.post("/login")
-def login(data: dict, res: Response, db=db_dependency):
+def login(data: dict, req: Request, res: Response, db=db_dependency):
     mode = value(data, "mode")
-    check(mode in ("demo", "login", "register", "name", "activate"), "Check sign-in mode.")
-    if mode in ("name", "activate") or (mode == "login" and re.fullmatch(r"[0-9]{10}(?:[0-9]{2})?", str(data.get("email", "")).strip())):
-        user = student_login(data, mode, db)
+    check(mode in ("demo", "login", "register", "student"), "Check sign-in mode.")
+    if mode == "student":
+        user = student_login(data, req, res, db)
+        if not user:
+            return JSONResponse({"detail": "Check your register number and date of birth."}, status_code=401)
     elif mode == "demo":
         uid = value(data, "role")
         check(DEMO and uid in ROLES, "Demo unavailable.", 403)
@@ -343,7 +366,7 @@ def state(u=user_dependency, db=db_dependency):
 
     roster = (
         "SELECT id,name,email,role,cgpa,active,department,source_semester, "
-        "CASE WHEN e.uid IS NOT NULL AND secret='!' THEN 1 ELSE 0 END AS pending_activation "
+        "CASE WHEN e.uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM student_devices sd WHERE sd.uid=e.uid AND sd.expires>?) THEN 1 ELSE 0 END AS pending_activation "
         "FROM people LEFT JOIN enrolments e ON people.id=e.uid"
         if role == "admin"
         else "SELECT id,name,role,cgpa,active FROM people WHERE role='student' AND active=1"
@@ -363,7 +386,7 @@ def state(u=user_dependency, db=db_dependency):
             )
         ),
         "today": today(),
-        "people": db.all(roster + " ORDER BY name") if role != "student" else [u],
+        "people": db.all(roster + " ORDER BY name", *((now(),) if role == "admin" else ())) if role != "student" else [u],
         "schedule": db.all("SELECT * FROM schedule ORDER BY day,slot"),
         "attendance": scoped("SELECT * FROM attendance", academics),
         "marks": scoped("SELECT * FROM marks", academics),
@@ -702,6 +725,9 @@ def change(action: str, d: dict, u=user_dependency, db=db_dependency):
             "Unknown account.",
         )
         db.run("DELETE FROM sessions WHERE uid=?", pid)
+        if d.get("active") is not True:
+            db.run("DELETE FROM student_devices WHERE uid=?", pid)
+            db.run("UPDATE enrolments SET invite_hash=NULL, expires=NULL WHERE uid=?", pid)
     elif action == "cgpa":
         allow("admin", "hod")
         db.run("UPDATE people SET cgpa=? WHERE id=?", number(d, "cgpa", 10), student())

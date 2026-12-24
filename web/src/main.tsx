@@ -95,23 +95,30 @@ const pages = {
   Accounts,
 };
 function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
-  const [mode, setMode] = useState(c.demo ? "demo" : "login"),
+  const [mode, setMode] = useState(c.demo ? "demo" : c.auth ? "login" : "student"),
     [role, setRole] = useState<Role>("student"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const local = !c.demo && !c.auth;
-  const activating = mode === "activate";
+  const student = mode === "student";
+  const [invite, setInvite] = useState(() => new URLSearchParams(location.hash.slice(1)).get("activate") || "");
+  useEffect(() => {
+    if (invite) window.history.replaceState(null, "", location.pathname + location.search);
+  }, [invite]);
+  const activating = student && !!invite;
   return (
     <div className="login">
       <main>
         <Logo />
         <div className="signin">
-          <h1>{activating ? "Activate account" : mode === "register" ? "Get started." : "Welcome back."}</h1>
+          <h1>{activating ? "Activate this browser" : mode === "register" ? "Get started." : "Welcome back."}</h1>
           <p>
             {mode === "demo"
               ? "Choose a role to explore the CSE workspace with sample data."
               : mode === "register"
                 ? "Create your student account."
+                : activating ? "Use your own device. This browser will be remembered for 90 days."
+                : student ? "Sign in to your student account."
                 : "Sign in with your campus account."}
           </p>
           {c.demo && (
@@ -142,11 +149,15 @@ function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
                   mode,
                   role,
                   ...Object.fromEntries(new FormData(e.currentTarget)),
+                  ...(activating ? { invite } : {}),
                 });
                 if (res.message) {
                   setError(res.message);
                   setMode("login");
-                } else await refresh();
+                } else {
+                  setInvite("");
+                  await refresh();
+                }
               } catch (e) {
                 setError(String(e).replace("Error: ", ""));
               } finally {
@@ -179,54 +190,27 @@ function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
                   );
                 })}
               </div>
+            ) : student ? (
+              <>
+                <label>Register number
+                  <input name="register" inputMode="numeric" pattern="[0-9]{12}"
+                    maxLength={12} required autoComplete="username" placeholder="12-digit register number" />
+                </label>
+                <label>Date of birth
+                  <input name="dob" type="date" required autoComplete="off" />
+                </label>
+              </>
             ) : (
               <>
                 {mode === "register" && (
-                  <label>
-                    Full name
-                    <input
-                      name="name"
-                      autoComplete="name"
-                      required
-                      maxLength={65}
-                    />
-                  </label>
+                  <label>Full name<input name="name" autoComplete="name" required maxLength={65} /></label>
                 )}
-                {mode === "name" ? (
-                  <>
-                    <label>Full name with initials
-                      <input name="name" autoComplete="username" required maxLength={65} />
-                    </label>
-                    <label>Date of birth
-                      <input name="dob" type="date" required />
-                    </label>
-                  </>
-                ) : (
-                  <label>
-                    {activating ? "Register number" : local && mode === "login" ? "Email or register number" : "Email address"}
-                    <input name="email" inputMode={activating ? "numeric" : undefined}
-                      maxLength={activating ? 12 : 200} type={local && mode !== "register" ? "text" : "email"}
-                      required autoComplete="username" />
-                  </label>
-                )}
-                {activating && (
-                  <label>Private activation code from your administrator
-                    <input name="invite" required autoComplete="one-time-code" />
-                  </label>
-                )}
-                <label>
-                  {activating ? "Choose a password" : "Password"}
-                  <input
-                    type="password"
-                    name="password"
-                    required
-                    minLength={activating ? 12 : 8}
-                    maxLength={128}
-                    autoComplete={
-                      activating || mode === "register" ? "new-password" : "current-password"
-                    }
-                    placeholder={activating ? "12 or more characters" : "Enter password"}
-                  />
+                <label>Email address
+                  <input name="email" maxLength={200} type="email" required autoComplete="username" />
+                </label>
+                <label>Password
+                  <input type="password" name="password" required minLength={8} maxLength={128}
+                    autoComplete={mode === "register" ? "new-password" : "current-password"} />
                 </label>
               </>
             )}
@@ -246,27 +230,23 @@ function Login({ c, refresh }: { c: Config; refresh: () => Promise<void> }) {
               <ArrowRight size={18} />
             </button>
           </form>
-          {local && mode === "login" && (
-            <div className="stack">
-              <button className="link mt-4" onClick={() => { setMode("name"); setError(""); }}>
-                Sign in with name and date of birth
-              </button>
-              <button className="link" onClick={() => { setMode("activate"); setError(""); }}>
-                Activate student account
-              </button>
-            </div>
+          {student && !activating && (
+            <p className="mt-4">First time on this browser? Open your private activation link from the administrator.</p>
           )}
-          {!c.demo && (
-            <button
-              className="link mt-4"
-              onClick={() => {
-                setMode(mode === "login" ? "register" : "login");
-                setError("");
-              }}
-            >
-              {mode === "login"
-                ? "Create a student account"
-                : "Back to sign in"}
+          {local && mode !== "register" && (
+            <button className="link mt-4" onClick={() => {
+              setMode(student ? "login" : "student");
+              setError("");
+            }}>
+              {student ? "Staff and administrator sign-in" : "Student sign-in"}
+            </button>
+          )}
+          {!c.demo && !student && (
+            <button className="link mt-4" onClick={() => {
+              setMode(mode === "login" ? "register" : "login");
+              setError("");
+            }}>
+              {mode === "login" ? "Create an email account" : "Back to sign in"}
             </button>
           )}
         </div>
