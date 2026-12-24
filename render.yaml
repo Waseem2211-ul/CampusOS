@@ -1,0 +1,19 @@
+# Temporary portfolio instance. SQLite resets when the free service stops.
+# Use fictional records only. Enter the initial admin credentials in Render.
+services:
+  - type: web
+    name: campusos
+    runtime: docker
+    plan: free
+    region: singapore
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/config
+    envVars:
+      - key: DEMO_MODE
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
