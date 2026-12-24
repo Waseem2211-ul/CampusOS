@@ -1,14 +1,34 @@
-# 🎓 CampusOS
+<div align="center">
 
-### Your Academic World. One System.
+<img src="docs/assets/campusos-banner.svg" alt="CampusOS — Your campus, in one place" width="100%"/>
 
-![Version](https://img.shields.io/badge/Version-5.0-blue)
-![React](https://img.shields.io/badge/React-Frontend-61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)
-![Python](https://img.shields.io/badge/Python-Backend-3776AB)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688)
-![AI](https://img.shields.io/badge/AI-OpenRouter-8B5CF6)
-![Status](https://img.shields.io/badge/Status-Final_Edition-success)
+<br/>
+
+[![GitHub Actions](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat-square)](https://github.com/Waseem2211-ul/CampusOS/actions)
+![Edition](https://img.shields.io/badge/edition-5.0-7560e8?style=flat-square)
+![React](https://img.shields.io/badge/React-TypeScript-20243a?style=flat-square)
+![Backend](https://img.shields.io/badge/Python-FastAPI-20243a?style=flat-square)
+![AI](https://img.shields.io/badge/AI-OpenRouter-7560e8?style=flat-square)
+
+**One workspace for academics, intelligent learning and career readiness.**
+
+[Explore the interface](#-application-screenshots) · [Get started](#-installation-and-setup) · [Architecture](#-system-architecture) · [Changelog](CHANGELOG.md)
+
+</div>
+
+![Student workspace](screenshots/02-student-dashboard.png)
+
+> **Portfolio project:** A working academic workspace prototype with sample data, optional cloud AI and five role-based experiences. Not an audited institutional system.
+
+## Five roles. One workspace.
+
+| Role | Experience |
+|---|---|
+| Student | Attendance, coursework, study tools and placements |
+| Faculty | Attendance, assessments and coursework |
+| Head of department | Academic performance and department records |
+| Placement officer | Placement opportunities and applications |
+| Administrator | Account and role management |
 
 ## 📖 Overview
 
@@ -107,57 +127,55 @@ Voice functionality depends on browser support and permissions.
 
 ## 🖼️ Application Screenshots
 
-### Login and Role Selection
+A closer look at the CampusOS interface. Expand a collection to explore the full-size screenshots.
 
-![Login and Role Selection](screenshots/01-login.png)
+<details>
+<summary><b>01 — Enter the workspace</b></summary>
 
-### Student Dashboard
+![login](screenshots/01-login.png)
 
-![Student Dashboard](screenshots/02-student-dashboard.png)
+![student dashboard](screenshots/02-student-dashboard.png)
 
-### Faculty Dashboard
+![faculty dashboard](screenshots/03-faculty-dashboard.png)
 
-![Faculty Dashboard](screenshots/03-faculty-dashboard.png)
+![hod dashboard](screenshots/11-hod-dashboard.png)
 
-### Attendance Management
+</details>
 
-![Attendance Management](screenshots/04-attendance.png)
+<details>
+<summary><b>02 — Manage academic life</b></summary>
 
-### Academic Timetable
+![attendance](screenshots/04-attendance.png)
 
-![Academic Timetable](screenshots/05-timetable.png)
+![timetable](screenshots/05-timetable.png)
 
-### AI-Powered Study Room
+![marks and gpa](screenshots/12-marks-and-gpa.png)
 
-![AI-Powered Study Room](screenshots/06-study-room.png)
+![department analytics](screenshots/10-department-analytics.png)
 
-### Placement Management
+</details>
 
-![Placement Management](screenshots/07-placements.png)
+<details>
+<summary><b>03 — Learn and connect</b></summary>
 
-### Campus Community Board
+![study room](screenshots/06-study-room.png)
 
-![Campus Community Board](screenshots/08-campus-board.png)
+![campus assistant](screenshots/09-campus-assistant.png)
 
-### Campus Assistant
+![placements](screenshots/07-placements.png)
 
-![Campus Assistant](screenshots/09-campus-assistant.png)
+![campus board](screenshots/08-campus-board.png)
 
-### Department Analytics
+</details>
 
-![Department Analytics](screenshots/10-department-analytics.png)
+<details>
+<summary><b>04 — Administration</b></summary>
 
-### Head of Department Dashboard
+![account management](screenshots/13-account-management.png)
 
-![Head of Department Dashboard](screenshots/11-hod-dashboard.png)
+</details>
 
-### Marks and GPA Management
-
-![Marks and GPA Management](screenshots/12-marks-and-gpa.png)
-
-### Administrator Account Management
-
-![Administrator Account Management](screenshots/13-account-management.png)
+[Browse all screenshots](screenshots/)
 
 ---
 
@@ -330,7 +348,7 @@ CampusOS includes automated backend regression tests.
 | PDF extraction | Covered by existing tests |
 | Local study assistance | Covered by existing tests |
 | Mocked cloud AI requests | Covered by existing tests |
-| Frontend production build | Pending independent verification |
+| Frontend production build | Passed on GitHub Actions (run 9) |
 | Live AI integration | Requires environment-specific testing |
 | Production security audit | Pending |
 
